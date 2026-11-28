@@ -2,7 +2,12 @@
 
 repos/
 **/target/
-
 data/nexus-api-key.json
-
 data/keys/
+/target/
+.cargo/
+baselines/python/combined_baselines.json
+baselines/python/*_output.json
+sandbox/
+*.ndjson
+__pycache__/

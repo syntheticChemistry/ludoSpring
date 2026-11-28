@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "ludospring-forge"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "Hardware discovery and cross-substrate dispatch for ludoSpring"
+license.workspace = true
+
+[dependencies]
+barracuda = { path = "../../../../primals/barraCuda/crates/barracuda", version = "0.4.0", default-features = false }
+ludospring-barracuda = { path = "../../barracuda", default-features = false }
+
+[[bin]]
+name = "validate_dispatch_routing"
+path = "src/bin/validate_dispatch_routing.rs"
+
+[lints]
+workspace = true

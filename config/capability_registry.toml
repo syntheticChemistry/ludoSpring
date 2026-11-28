@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ludoSpring — Machine-readable capability registry.
+#
+# Single source of truth for primal identity, capabilities, semantic
+# mappings, cost estimates, and dependency hints.  Kept in sync with
+# barracuda/src/niche.rs (code SSOT) by CI assertion.
+#
+# Follows the neuralSpring config/capability_registry.toml pattern.
+
+[identity]
+niche_name    = "ludospring"
+niche_domain  = "game"
+socket_dir    = "biomeos"
+bonding_type  = "Metallic"
+trust_model   = "InternalNucleus"
+encryption_tiers = ["TLS-internal", "mTLS-external"]
+
+[fragments]
+declared = ["tower_atomic", "node_atomic", "nest_atomic", "meta_tier"]
+
+# ─────────────────────────────────────────────────────────────────────
+# Capability Domains
+#
+# Stability tiers (per primalSpring Wave 20 PM):
+#   stable    — deployed consumers depend on this name; do not rename
+#   evolving  — name may change between major waves; notify downstream
+#   internal  — test fixture or internal-only; no stability guarantee
+# ─────────────────────────────────────────────────────────────────────
+
+[capabilities.game_science]
+owner = "ludospring"
+stability = "stable"
+methods = [
+    "game.evaluate_flow",
+    "game.fitts_cost",
+    "game.engagement",
+    "game.analyze_ui",
+    "game.accessibility",
+    "game.wfc_step",
+    "game.difficulty_adjustment",
+    "game.generate_noise",
+]
+
+[capabilities.provenance]
+owner = "ludospring"
+stability = "stable"
+methods = [
+    "game.begin_session",
+    "game.record_action",
+    "game.complete_session",
+    "game.poll_telemetry",
+]
+
+[capabilities.ai_narration]
+owner = "ludospring"
+stability = "stable"
+delegate = "squirrel"
+methods = [
+    "game.npc_dialogue",
+    "game.narrate_action",
+    "game.voice_check",
+]
+
+[capabilities.visualization]
+owner = "ludospring"
+stability = "stable"
+delegate = "petaltongue"
+methods = [
+    "game.push_scene",
+    "game.tick",
+    "game.subscribe_interaction",
+    "game.poll_interaction",
+]
+
+[capabilities.dag]
+owner = "ludospring"
+stability = "stable"
+delegate = "rhizocrypt"
+methods = [
+    "game.query_vertices",
+]
+
+[capabilities.certificates]
+owner = "ludospring"
+stability = "stable"
+delegate = "loamspine"
+methods = [
+    "game.mint_certificate",
+]
+
+[capabilities.storage]
+owner = "ludospring"
+stability = "stable"
+delegate = "nestgate"
+methods = [
+    "game.storage_put",
+    "game.storage_get",
+]
+
+[capabilities.gpu_compute]
+owner = "ludospring"
+stability = "evolving"
+delegate = "toadstool"
+methods = [
+    "game.gpu.fog_of_war",
+    "game.gpu.tile_lighting",
+    "game.gpu.pathfind",
+    "game.gpu.perlin_terrain",
+    "game.gpu.batch_raycast",
+]
+
+[capabilities.health]
+owner = "ludospring"
+stability = "stable"
+methods = [
+    "health.liveness",
+    "health.readiness",
+    "health.version",
+    "health.drain",
+    "method.describe",
+]
+
+[semantic_mappings]
+evaluate_flow       = "game.evaluate_flow"
+fitts_cost          = "game.fitts_cost"
+engagement          = "game.engagement"
+analyze_ui          = "game.analyze_ui"
+accessibility       = "game.accessibility"
+wfc_step            = "game.wfc_step"
+difficulty_adjustment = "game.difficulty_adjustment"
+generate_noise      = "game.generate_noise"
+begin_session       = "game.begin_session"
+record_action       = "game.record_action"
+complete_session    = "game.complete_session"
+poll_telemetry      = "game.poll_telemetry"
+npc_dialogue        = "game.npc_dialogue"
+narrate_action      = "game.narrate_action"
+voice_check         = "game.voice_check"
+push_scene          = "game.push_scene"
+tick                = "game.tick"
+subscribe_interaction = "game.subscribe_interaction"
+poll_interaction    = "game.poll_interaction"
+query_vertices      = "game.query_vertices"
+mint_certificate    = "game.mint_certificate"
+storage_put         = "game.storage_put"
+storage_get         = "game.storage_get"
+gpu_fog_of_war      = "game.gpu.fog_of_war"
+gpu_tile_lighting   = "game.gpu.tile_lighting"
+gpu_pathfind        = "game.gpu.pathfind"
+gpu_perlin_terrain  = "game.gpu.perlin_terrain"
+gpu_batch_raycast   = "game.gpu.batch_raycast"
+liveness            = "health.liveness"
+readiness           = "health.readiness"
+version             = "health.version"
+drain               = "health.drain"
+describe            = "method.describe"
+
+[external_dependencies]
+"game.npc_dialogue"     = ["ai.query"]
+"game.narrate_action"   = ["ai.suggest"]
+"game.voice_check"      = ["ai.analyze"]
+"game.push_scene"       = ["visualization.render.scene"]
+"game.query_vertices"   = ["dag.vertex.query"]
+"game.mint_certificate" = ["certificate.mint"]
+"game.storage_put"      = ["storage.store"]
+"game.storage_get"      = ["storage.retrieve"]
+"game.gpu.fog_of_war"   = ["compute.submit"]
+"game.gpu.tile_lighting" = ["compute.submit"]
+"game.gpu.pathfind"     = ["compute.submit"]
+"game.gpu.perlin_terrain" = ["compute.submit"]
+"game.gpu.batch_raycast" = ["compute.dispatch"]
+
+[proto_nucleate]
+graph = "primalSpring/graphs/downstream/ludospring_proto_nucleate.toml"
+composition_model = "pure"
