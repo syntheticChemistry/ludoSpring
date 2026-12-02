@@ -7,6 +7,9 @@
 > Shadow Cast replaces Ray Trace. The GPU is the sun. Displays are shadow surfaces.
 > biomeOS melts into the silicon. DX12/Vulkan dissolve into Node Atomic + neuralAPI.
 
+
+**Kenshi desk:** [sporeGarden/kenshi.reborn](https://github.com/sporeGarden/kenshi.reborn) — [CHILD_KENSHI.md](CHILD_KENSHI.md)
+
 ## Structure
 
 ```
