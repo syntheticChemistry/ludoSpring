@@ -1,0 +1,37 @@
+{
+  "when": "2026-11-30",
+  "brought_from": "The enzymatic bounty. Posting a walk does not use the board up.",
+  "reset": "The coast is written. The next company is the reload of returnToShun, 24 April, the file that still has Rane and Hashish. The cliff report and the Hashish frames stay the later sitting.",
+  "pot": "437 zone cells the circuit did not write. 264 of 701 are opened. The interior is the pot.",
+  "not_a_teleport": "An order on this board does not move a body in the exe.",
+  "closed": [
+    {"id": "the-sea", "title": "Walk until the sea is in view", "why": "The circuit is reported done."},
+    {"id": "the-coast", "title": "Sea on the left, land on the right", "why": "Zagan walked it. circleign kenshi! and zagan@return hold the cells."}
+  ],
+  "bounties": [
+    {
+      "id": "arches",
+      "title": "Explore the continent in arches and paint all of it",
+      "why": "The circuit is the rim. The next walks are arches across the land. A cell is painted when this company enters it and names the ground. 264 cells are opened and not painted on the plate. 437 are still only the install.",
+      "play": "Walk an arch. Come back. Name the ground. That name joins the plate. The unwalked cells stay blank until an arch reaches them."
+    },
+    {
+      "id": "the-venge",
+      "title": "Stand the Venge by day, then by night",
+      "why": "The scout saw the flares. This company has not stood the day and the night. The colour is The Rift, 100,50,0. The wiki squares are not zone numbers.",
+      "play": "Carry the restored company in by day. Stay for night. Beams by day and a dark sky at night are the sun walking."
+    },
+    {
+      "id": "the-sky",
+      "title": "One rock. Does the large body stay while the sun walks?",
+      "why": "No page gives a degree. The frames already show the sun here and the sun gone.",
+      "play": "Stand still. Watch the large body and the sun."
+    },
+    {
+      "id": "the-fog",
+      "title": "Fog Islands, then say which ground is the sea",
+      "why": "The green index is the sea and also Dreg and the Fog Islands. The scout did not leave that note.",
+      "play": "Stand in the islands, then in the open sea, and say which ground you are on."
+    }
+  ]
+}

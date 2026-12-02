@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kenshi desk</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c1218; color: #e6d7c3; font: 15px/1.4 Georgia, serif; }
+  body { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr minmax(11rem, 32vh); height: 100vh; }
+  figure { margin: 0; min-width: 0; display: grid; grid-template-rows: auto 1fr auto; }
+  figcaption { padding: 0.55rem 0.8rem 0; color: #c4a574; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.74rem; }
+  figcaption .choice { display: inline-block; width: auto; margin: 0 0.25rem; padding: 0.15rem 0.45rem; text-transform: none; letter-spacing: 0; }
+  canvas { width: 100%; height: 100%; image-rendering: auto; }
+  #plate canvas { image-rendering: pixelated; }
+  #bar { padding: 0.4rem 0.9rem 0.8rem; }
+  label { display: block; color: #c4a574; font-size: 0.8rem; }
+  input[type=range] { width: 100%; }
+  aside { grid-column: 1 / -1; overflow: auto; padding: 0.6rem 1rem 1.2rem; border-top: 1px solid #243044; }
+  h1 { font-size: 1.3rem; font-weight: normal; margin: 0.2rem 0; }
+  h2 { font-size: 0.78rem; margin: 1rem 0 0.3rem; color: #8eb0c8; font-weight: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+  p { margin: 0.35rem 0 0.6rem; }
+  button { display: block; width: 100%; text-align: left; margin: 0.3rem 0; padding: 0.4rem 0.5rem; background: #16202b; color: #e6d7c3; border: 1px solid #2c4158; font: inherit; cursor: pointer; }
+  #index-q, #beast-q, #weather-q { width: 100%; box-sizing: border-box; margin: 0.3rem 0; padding: 0.35rem; background: #0c1218; color: #e6d7c3; border: 1px solid #2c4158; font: inherit; }
+  #index-list, #beast-list, #weather-list, #presence-list, #faction-list, #contest-list { max-height: 18rem; overflow: auto; }
+  #index-list div, #beast-list div, #weather-list div, #presence-list div, #faction-list div, #contest-list div { margin: 0.2rem 0; }
+  #route { width: 100%; height: auto; background: #0c1218; border: 1px solid #2c4158; }
+  button.on { border-color: #c4a574; }
+  #orders { color: #d7e4ff; }
+</style>
+</head>
+<body>
+<figure id="plate">
+  <figcaption>Four inks. Red is heat, blue is water, green is foliage, beige is arid. The mix is the ratio.</figcaption>
+  <canvas id="map" width="1024" height="1024"></canvas>
+  <div id="bar">
+    <label id="when" for="clock">Before the exe. The body has not walked this.</label>
+    <input id="clock" type="range" min="0" max="1" step="1" value="0">
+  </div>
+</figure>
+<figure id="astral">
+  <figcaption>Earth is the third planet. Neptune is the eighth. Pluto is the dwarf past it, and the Oort cloud is the comet shell beyond. The plate is Callisto, close.</figcaption>
+  <canvas id="globe" width="720" height="720"></canvas>
+  <div id="bar"><p>The order from Solaris is Mercury, Venus, Earth the third, Mars, Jupiter, Saturn, Uranus, Neptune the eighth. Pluto is the dwarf past Neptune. The Oort ring is the opened mark of the comet shell, whose inner edge is about 2,000 AU. Earth has Luna. Mars has Phobos and Deimos. Saturn's rings are water ice. Jupiter keeps Io, Europa, Ganymede, and Callisto. On the glass a radius is the square root of the true radius. The game clock is not converted.</p></div>
+</figure>
+<figure id="street">
+  <figcaption>
+    <button type="button" id="town-hub" class="choice">The Hub</button>
+    <button type="button" id="town-squin" class="choice">Squin</button>
+    <span>Every city on the index</span>
+    <span id="zone-picks"></span>
+  </figcaption>
+  <canvas id="town" width="960" height="640"></canvas>
+  <div id="bar"><p id="town-line"></p></div>
+</figure>
+<aside>
+  <h1>Circuit</h1>
+  <p>The circumnavigation is done. circleign kenshi! at 14:13 holds 257 zones. zagan@return at 14:33 holds 264. The water start held 116. The authored world is 701, so 437 cells are still only the install.</p>
+  <p>The return save reaches x 0 and x 63, and y 0 and y 62. After the circle save it added zone.4.54, zone.6.56, zone.7.28, zone.9.61, zone.9.62, zone.10.61, and zone.10.62. Five of those are the southwest corner.</p>
+  <h2>One company, saved at the joins</h2>
+  <p>Skins and Stork from the first save. Ruka, Kang, Oron, and Voth join at the swamp rendezvous. Hashish joins on the road south and is alive through the return to Shun. The frames on the desk now say Hashish has died from blood loss. That death is not in the April files.</p>
+  <p>The sky in those frames: a large blue-green body, a smaller pale body, and a smaller intense sun beside the large one. The large mesh is planet01. An eclipse here is that sun moving behind the large body. These pictures still show them apart.</p>
+  <h2>Next journeys</h2>
+  <button type="button" id="b-inward">1. Arches across the continent. Paint every cell the company enters</button>
+  <button type="button" id="b-venge">2. The Venge by day, then by night, with this company</button>
+  <button type="button" id="b-lock">3. One rock. Does the large body stay while the sun walks?</button>
+  <button type="button" id="b-fog">4. Fog Islands, then say which ground is the sea</button>
+  <button type="button" id="b-guess">Guess layer: sun fixed, water on the far side</button>
+  <p>The remake path is in ludoSpring, folder blender. Blender 5.2.3 is on this desk. life.blend stands the catalog on one ground: full bodies at one height, parts in their own rows. The first scene kept each mesh's own size, so one body hid the rest. The blend stays local. ORC v0.9.0 is the replacement core. After the side window, the written phases are the camera mirror, the renderer taking the scene, and the full replacement. Those phases are not the running game.</p>
+  <p id="card">Stand still. Watch the large body and the sun. No page gives a degree. If the body stays and the sun moves, the lock is to the planet, the way the Moon is locked to Earth, and the water is not required to sit on a dark side.</p>
+  <h2>Squads live</h2>
+  <p>The board is reset to returnToShun, 24 April. That file has Rane in Nameless_2 and Hashish in Nameless_6, with Skins, Stork, Binn, Headshot, Stubs, Kang, Ruka, Oron, Voth, Zagan, and Senshi in the Nameless files. The reload is the one you are about to make.</p>
+  <p>The cliff report and the Hashish frames stay the later sitting. They are not this board. Binn's name is in more than one of those files, so the file does not say how many Binns walk.</p>
+  <h2>The walk</h2>
+  <p>These are zone files. North is the top. East is to the right. They are not pins on the colour plate. The line is the circuit, and the last two marks are the files added on the return.</p>
+  <canvas id="route" width="320" height="280"></canvas>
+  <p>Busy scenes stay. Population is already 1.4 and squad size 1.56, with the faction cap at 609. The heightmap is not preloaded. That switch waits for the next launch. 264 of 701 zones are opened. A zone file is a cell the company has entered. It is not a length of shore.</p>
+  <p>The order posts the restored company. It does not move a body in the game.</p>
+  <button type="button" id="b-order">Post the restored company toward the open bounty</button>
+  <p id="orders"></p>
+  <h2>Desk and HUD</h2>
+  <p id="contest-law"></p>
+  <div id="contest-list"></div>
+  <h2>Factions and kingdoms</h2>
+  <p id="faction-law"></p>
+  <div id="faction-list"></div>
+  <h2>Three per zone</h2>
+  <p id="presence-law"></p>
+  <div id="presence-list"></div>
+  <h2>Zones and cities</h2>
+  <p>Names from the wiki. A wiki square is not a zone file, so none of these is a pin on the plate.</p>
+  <input id="index-q" type="text" placeholder="Find a zone or a city" autocomplete="off">
+  <p id="index-count"></p>
+  <div id="index-list"></div>
+  <h2>Glossary and bestiary</h2>
+  <p>Mesh names from the install. A name is a file, not a pin and not a zone. The human folder is limbs and grafts, so those parts stay out of the race list.</p>
+  <input id="beast-q" type="text" placeholder="Find a body, a beast, a plant, or debris" autocomplete="off">
+  <p id="beast-count"></p>
+  <div id="beast-list"></div>
+  <h2>Weather</h2>
+  <p>This walk saw solar flares in the Venge, and lightning in The Pits East. The Ashlands frame is white, with a dome and a line going up. The wiki names four effects: Burning, Acid Rain, Dust Storms, and Gas. It does not name lightning. A particle file does not name its biome, so none of this is a pin.</p>
+  <input id="weather-q" type="text" placeholder="Find a sky, a storm, or a place" autocomplete="off">
+  <p id="weather-count"></p>
+  <div id="weather-list"></div>
+  <h2>Four inks</h2>
+  <p id="ratio-law"></p>
+  <h2>Compass</h2>
+  <p>One continent. Water on all sides. North is the top, and the Great Desert is that pole. On the plate that ground is beige, because the page says arid and gives no heat figure. The wiki index 255,255,80 stays in the table. It is not the ink.</p>
+  <p>The sea is blue. The wiki's green index 0,255,0 is that sea west and south, except square 7,7, and it is also Dreg and the Fog Islands. Those two do not share a soil figure, so the leftover specks of that green are paper. The darker brown east of Howler Maze is called under sea level on the Islands of None page, and that page gives no colour index, so it is not repainted.</p>
+  <h2>Cad</h2>
+  <p>The Hub to Squin is 2 zone-steps west and about 3 south. A zone-step has no length yet. The planets and the stars have no distance. The circuit is the opened set: 264 cells, reaching every edge of the zone index. The sea around the sheet is the frame. It is not a measured shore.</p>
+  <p id="cad-overlay"></p>
+  <button type="button" id="b-hub">The Hub, authored, zone 20.32 and 20.33</button>
+  <button type="button" id="b-squin">Squin, authored, zone 18.35</button>
+</aside>
+<script>
+const TEXTS = {
+  inward: "The next walks are arches. Each arch crosses the continent and comes back. A cell is painted when this company enters it and names the ground. 264 cells are opened and not yet painted on the plate. 437 are still only the install. The paint is the whole continent. A wiki square is still not a zone number.",
+  lock: "Stand on one rock. Watch the large body and the sun. Earth spins, so it is not locked, and its tides are the water moving under the Moon. The Moon is the locked body: one face toward Earth, and it still has day and night. If Kenshi matches that, planet01 stays put and the sun still walks. No page gives the angle in degrees. The frames already show the sun here and the sun gone.",
+  venge: "The scout saw the flares. This company has not stood the day and the night. The wiki colour for the Venge is The Rift, 100,50,0. Those squares are not zone numbers, so there is still no pin. Go in daylight, then stay for night.",
+  fog: "Index green 0,255,0 is the sea and also Dreg and the Fog Islands. The scout did not leave a note of which green was the sea. Stand in the islands, then in the open sea, and say which ground you are on.",
+  guess: "This is the child guess. The sun stays over the land. The far side is dark. The water sits there. The frames argue against it, because the sun was present and then gone. The button holds the globe still so you can look at the guess. It does not change the game.",
+  hub: "The Hub is written. Border Zone on the colour key is Swampfeeder Canyon, 255,40,40. Zones 20.32 and 20.33. Not pinned.",
+  squin: "Squin is the same Border Zone colour. Zone 18.35 is in the swamp rendezvous save. Not pinned."
+};
+let guessHold = false;
+let focus = "sea";
+let rot = 0;
+const map = document.getElementById("map");
+const mctx = map.getContext("2d");
+const globe = document.getElementById("globe");
+const gctx = globe.getContext("2d");
+const plate = new Image();
+
+const RIB_U = 0.415;
+const RIB_V = 0.270;
+function paintPlate() {
+  const margin = 64;
+  const land = map.width - margin * 2;
+  function lx(u) { return margin + u * land; }
+  function ly(v) { return margin + v * land; }
+  mctx.fillStyle = "#184e8c";
+  mctx.fillRect(0, 0, map.width, map.height);
+  mctx.imageSmoothingEnabled = false;
+  if (plate.complete && plate.naturalWidth) mctx.drawImage(plate, margin, margin, land, land);
+  const x = lx(RIB_U);
+  mctx.strokeStyle = "#f2d48a";
+  mctx.lineWidth = 3;
+  mctx.beginPath();
+  mctx.moveTo(x, margin);
+  mctx.lineTo(x, margin + land);
+  mctx.stroke();
+  function ink(text, x, y, size) {
+    mctx.font = size + "px Georgia";
+    mctx.lineWidth = 4;
+    mctx.strokeStyle = "#0c1218";
+    mctx.strokeText(text, x, y);
+    mctx.fillStyle = "#f2d48a";
+    mctx.fillText(text, x, y);
+  }
+  ink("N", lx(0.74), 40, 28);
+  ink("water", lx(0.08), 40, 16);
+  ink("Great Desert", lx(0.62), ly(0.04), 16);
+  ink("the sun rises here", lx(0.62), ly(0.065), 16);
+  mctx.beginPath();
+  mctx.arc(lx(0.77), ly(0.09), 16, Math.PI, Math.PI * 2);
+  mctx.strokeStyle = "#fff4c2";
+  mctx.lineWidth = 3;
+  mctx.stroke();
+  ink("W", 18, ly(0.5), 18);
+  ink("water", 8, ly(0.54), 15);
+  ink("E", map.width - 28, ly(0.5), 18);
+  ink("water", map.width - 58, ly(0.54), 15);
+  ink("S", lx(0.48), map.height - 22, 18);
+  ink("water", lx(0.54), map.height - 22, 15);
+  document.getElementById("when").textContent = "One continent, water on all sides. The plate is four inks, and the mix is the ratio. Red is heat, blue is water, green is foliage, beige is arid ground. The sea is blue. A swamp is green and blue. North stays the top. The moving figures are catalog bodies on the land. They are not a spawn map. A town mark is the center of the wiki squares whose region line names its zone. Towns that share a zone share that center and are fanned so the names can be read. A square is not a surveyed site. A body that meets a mark trades and bounces. Two bodies that meet fight and bounce.";
+  drawHerd();
+}
+
+let platePx = null;
+plate.onload = function () {
+  paintPlate();
+  const scratch = document.createElement("canvas");
+  scratch.width = plate.naturalWidth;
+  scratch.height = plate.naturalHeight;
+  const sctx = scratch.getContext("2d");
+  sctx.drawImage(plate, 0, 0);
+  platePx = sctx.getImageData(0, 0, scratch.width, scratch.height).data;
+  buildPins();
+};
+plate.src = "human-plate.png?v=ratio";
+let surfaceZones = null;
+let PINS = [];
+const HERD = [];
+const HERD_KINDS = ["person", "skeleton", "beast", "crab", "bird"];
+for (let i = 0; i < 18; i++) {
+  HERD.push({
+    u: (i * 0.37) % 1,
+    v: (i * 0.23) % 1,
+    du: (i % 2 ? 0.0011 : -0.0009) * (1 + (i % 3) * 0.3),
+    dv: (i % 3 ? 0.0006 : -0.0005),
+    kind: HERD_KINDS[i % HERD_KINDS.length],
+    ready: false
+  });
+}
+function landAt(u, v) {
+  if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) return false;
+  const rgb = samplePlate(u, v);
+  return !(Math.abs(rgb[0] - 24) < 18 && Math.abs(rgb[1] - 78) < 24 && Math.abs(rgb[2] - 140) < 28);
+}
+function parseSquares(text) {
+  if (!text) return [];
+  const parts = text.replace(/, marked uncertain on the page/g, "").split(/\s+/);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const token = parts[i];
+    if (token === "to" && out.length && parts[i + 1]) {
+      const a = out.pop();
+      const b = parts[++i].split(",");
+      const c2 = +b[0], r2 = +b[1];
+      for (let c = Math.min(a.c, c2); c <= Math.max(a.c, c2); c++) {
+        for (let r = Math.min(a.r, r2); r <= Math.max(a.r, r2); r++) out.push({c: c, r: r});
+      }
+      continue;
+    }
+    if (!/^\d,\d/.test(token)) continue;
+    if (token.indexOf("-") >= 0) {
+      const ends = token.split("-");
+      const a = ends[0].split(","), b = ends[1].split(",");
+      for (let c = Math.min(+a[0], +b[0]); c <= Math.max(+a[0], +b[0]); c++) {
+        for (let r = Math.min(+a[1], +b[1]); r <= Math.max(+a[1], +b[1]); r++) out.push({c: c, r: r});
+      }
+    } else {
+      const pair = token.split(",");
+      out.push({c: +pair[0], r: +pair[1]});
+    }
+  }
+  return out;
+}
+function regionNames(region, zoneName) {
+  const low = (region || "").toLowerCase();
+  const phrases = [zoneName.toLowerCase()];
+  if (zoneName.toLowerCase().indexOf("the ") === 0) phrases.push(zoneName.slice(4).toLowerCase());
+  for (let p = 0; p < phrases.length; p++) {
+    const phrase = phrases[p];
+    let from = 0;
+    while (from < low.length) {
+      const at = low.indexOf(phrase, from);
+      if (at < 0) break;
+      const before = at === 0 ? " " : low.charAt(at - 1);
+      const after = low.charAt(at + phrase.length) || " ";
+      const edge = function (ch) { return ch < "a" || ch > "z"; };
+      if (edge(before) && edge(after)) return true;
+      from = at + 1;
+    }
+  }
+  return false;
+}
+function buildPins() {
+  if (!presence || !surfaceZones) return;
+  const next = [];
+  presence.zones.forEach(function (zone) {
+    if (!zone.holdings.length) return;
+    const squares = [];
+    surfaceZones.forEach(function (row) {
+      if (!row.squares || !regionNames(row.region, zone.name)) return;
+      parseSquares(row.squares).forEach(function (sq) { squares.push(sq); });
+    });
+    if (!squares.length) return;
+    let cu = 0, cv = 0;
+    squares.forEach(function (sq) { cu += sq.c + 0.5; cv += sq.r + 0.5; });
+    cu /= squares.length * 8;
+    cv /= squares.length * 8;
+    if (platePx && !landAt(cu, cv)) {
+      let found = null;
+      squares.forEach(function (sq) {
+        if (found) return;
+        const u = (sq.c + 0.5) / 8, v = (sq.r + 0.5) / 8;
+        if (landAt(u, v)) found = {u: u, v: v};
+      });
+      if (!found) return;
+      cu = found.u;
+      cv = found.v;
+    }
+    const n = zone.holdings.length;
+    zone.holdings.forEach(function (hold, i) {
+      const ang = n === 1 ? 0 : (i / n) * Math.PI * 2;
+      const rad = n === 1 ? 0 : 0.02 + n * 0.004;
+      next.push({
+        name: hold.name,
+        faction: hold.faction,
+        zone: zone.name,
+        u: cu + Math.cos(ang) * rad,
+        v: cv + Math.sin(ang) * rad
+      });
+    });
+  });
+  PINS = next;
+}
+function bouncePair(a, b) {
+  let dx = b.u - a.u, dy = b.v - a.v;
+  let dist = Math.hypot(dx, dy);
+  if (dist >= 0.02) return;
+  if (dist < 0.0001) { dx = 0.0001; dy = 0; dist = 0.0001; }
+  const nx = dx / dist, ny = dy / dist;
+  const va = a.du * nx + a.dv * ny;
+  const vb = b.du * nx + b.dv * ny;
+  a.du += (vb - va) * nx;
+  a.dv += (vb - va) * ny;
+  b.du += (va - vb) * nx;
+  b.dv += (va - vb) * ny;
+  const push = (0.02 - dist) / 2;
+  a.u -= nx * push;
+  a.v -= ny * push;
+  b.u += nx * push;
+  b.v += ny * push;
+  a.word = "fight";
+  b.word = "fight";
+  a.wordT = 36;
+  b.wordT = 36;
+}
+function bouncePin(walker, pin) {
+  let dx = walker.u - pin.u, dy = walker.v - pin.v;
+  let dist = Math.hypot(dx, dy);
+  if (dist >= 0.022) return;
+  if (dist < 0.0001) { dx = 0.0001; dy = 0; dist = 0.0001; }
+  const nx = dx / dist, ny = dy / dist;
+  const vn = walker.du * nx + walker.dv * ny;
+  if (vn < 0) {
+    walker.du -= 2 * vn * nx;
+    walker.dv -= 2 * vn * ny;
+  }
+  walker.u = pin.u + nx * 0.024;
+  walker.v = pin.v + ny * 0.024;
+  walker.word = "trade";
+  walker.wordT = 42;
+}
+function drawHerd() {
+  if (!platePx) return;
+  const margin = 64;
+  const land = map.width - margin * 2;
+  const live = [];
+  HERD.forEach(function (walker) {
+    if (!walker.ready) {
+      for (let n = 0; n < 50 && !landAt(walker.u, walker.v); n++) {
+        walker.u = (walker.u + 0.061) % 1;
+        walker.v = (walker.v + 0.047) % 1;
+      }
+      walker.ready = landAt(walker.u, walker.v);
+    }
+    if (!walker.ready) return;
+    if (!landAt(walker.u + walker.du, walker.v)) walker.du = -walker.du;
+    if (!landAt(walker.u, walker.v + walker.dv)) walker.dv = -walker.dv;
+    walker.u = Math.max(0.02, Math.min(0.98, walker.u + walker.du));
+    walker.v = Math.max(0.02, Math.min(0.98, walker.v + walker.dv));
+    const speed = Math.hypot(walker.du, walker.dv);
+    if (speed > 0.0022) {
+      walker.du *= 0.0022 / speed;
+      walker.dv *= 0.0022 / speed;
+    }
+    live.push(walker);
+  });
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) bouncePair(live[i], live[j]);
+  }
+  live.forEach(function (walker) {
+    PINS.forEach(function (pin) { bouncePin(walker, pin); });
+  });
+  PINS.forEach(function (pin) {
+    const x = margin + pin.u * land;
+    const y = margin + pin.v * land;
+    mctx.beginPath();
+    mctx.arc(x, y, 4, 0, Math.PI * 2);
+    const ink = factionInk(pin.faction);
+    mctx.fillStyle = ink;
+    mctx.fill();
+    mctx.font = "12px Georgia";
+    mctx.lineWidth = 3;
+    mctx.strokeStyle = "#0c1218";
+    mctx.strokeText(pin.name, x + 6, y - 4);
+    mctx.fillStyle = ink;
+    mctx.fillText(pin.name, x + 6, y - 4);
+  });
+  live.forEach(function (walker) {
+    const x = margin + walker.u * land;
+    const y = margin + walker.v * land;
+    mctx.save();
+    mctx.translate(x, y);
+    mctx.fillStyle = "#1a140e";
+    mctx.strokeStyle = "#f2d48a";
+    mctx.lineWidth = 1;
+    if (walker.kind === "beast") {
+      mctx.fillRect(-12, -7, 24, 10);
+      mctx.strokeRect(-12, -7, 24, 10);
+    } else if (walker.kind === "crab") {
+      mctx.beginPath();
+      mctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.stroke();
+    } else if (walker.kind === "bird") {
+      mctx.beginPath();
+      mctx.moveTo(-9, 3);
+      mctx.lineTo(0, -9);
+      mctx.lineTo(9, 3);
+      mctx.fill();
+    } else {
+      mctx.fillStyle = walker.kind === "skeleton" ? "#e4dcc8" : "#1a140e";
+      mctx.fillRect(-3, -14, 6, 12);
+      mctx.beginPath();
+      mctx.arc(0, -17, 3.4, 0, Math.PI * 2);
+      mctx.fill();
+    }
+    mctx.restore();
+    if (walker.word && walker.wordT > 0) {
+      walker.wordT -= 1;
+      mctx.font = "13px Georgia";
+      mctx.fillStyle = walker.word === "fight" ? "#e07070" : "#9ddeaf";
+      mctx.fillText(walker.word, x + 8, y - 16);
+    }
+  });
+}
+function samplePlate(u, v) {
+  if (!platePx) return [24, 78, 140];
+  const w = plate.naturalWidth, h = plate.naturalHeight;
+  const x = Math.max(0, Math.min(w - 1, (u * w) | 0));
+  const y = Math.max(0, Math.min(h - 1, (v * h) | 0));
+  const i = (y * w + x) * 4;
+  return [platePx[i], platePx[i + 1], platePx[i + 2]];
+}
+const stars = [];
+for (let i = 0; i < 220; i++) stars.push([(i * 97 % 1000) / 1000, (i * 57 % 1000) / 1000, 0.25 + (i % 6) * 0.08]);
+const EARTH_AXIS = 23.4393 * Math.PI / 180;
+const JUPITER_AXIS = 3.13 * Math.PI / 180;
+const OPEN = 22;
+function shownE(e) { return Math.min(0.45, e * OPEN); }
+function keplerE(M, e) {
+  let E = M;
+  for (let k = 0; k < 6; k++) E = M + e * Math.sin(E);
+  return E;
+}
+function onEllipse(ang, a, e) {
+  const E = keplerE(ang, e);
+  return [a * (Math.cos(E) - e), a * Math.sqrt(1 - e * e) * Math.sin(E) * 0.92];
+}
+function glassRadius(km) { return 4.2 * Math.sqrt(km / 1000); }
+const PLANETS = [
+  {name: "Mercury", n: 1, radius: 2439.7, distance: 57900000, period: 88, e: 0.205, fill: "#c4b8a8"},
+  {name: "Venus", n: 2, radius: 6051.8, distance: 108200000, period: 224.7, e: 0.007, fill: "#f0e2b0"},
+  {name: "Earth", n: 3, radius: 6371, distance: 149600000, period: 365.2, e: 0.017, fill: "#6aa0c8"},
+  {name: "Mars", n: 4, radius: 3389.5, distance: 227900000, period: 687, e: 0.094, fill: "#c46a4a"},
+  {name: "Jupiter", n: 5, radius: 71492, distance: 778600000, period: 4331, e: 0.049, fill: "#c5d4cf"},
+  {name: "Saturn", n: 6, radius: 60268, distance: 1433500000, period: 10747, e: 0.057, fill: "#e0c88a", rings: true},
+  {name: "Uranus", n: 7, radius: 25559, distance: 2872500000, period: 30589, e: 0.046, fill: "#9fd4d4"},
+  {name: "Neptune", n: 8, radius: 24764, distance: 4495100000, period: 59800, e: 0.011, fill: "#6a88c8"},
+  {name: "Pluto", n: 0, radius: 1188, distance: 5906000000, period: 90560, e: 0.249, fill: "#c8b8a4", dwarf: true}
+];
+const MOONS = [
+  {name: "Luna", parent: "Earth", radius: 1737.4, distance: 384400, period: 27.322, e: 0.055, fill: "#e4e0d8", span: 384400, reach: 16},
+  {name: "Phobos", parent: "Mars", radius: 11.3, distance: 9376, period: 0.319, e: 0.015, fill: "#b8a898", span: 23463, reach: 10},
+  {name: "Deimos", parent: "Mars", radius: 6.2, distance: 23463, period: 1.263, e: 0.0003, fill: "#a89888", span: 23463, reach: 10},
+  {name: "Io", parent: "Jupiter", radius: 1821.6, distance: 421700, period: 1.769, e: 0.0041, fill: "#e6d7a8", span: 1882700, reach: 28},
+  {name: "Europa", parent: "Jupiter", radius: 1560.8, distance: 671100, period: 3.551, e: 0.009, fill: "#d7e4ff", span: 1882700, reach: 28},
+  {name: "Ganymede", parent: "Jupiter", radius: 2634.1, distance: 1070400, period: 7.155, e: 0.0013, fill: "#c8c4b8", span: 1882700, reach: 28},
+  {name: "Callisto", parent: "Jupiter", radius: 2410.3, distance: 1882700, period: 16.689, e: 0.0074, fill: "#8a8070", span: 1882700, reach: 28},
+  {name: "Titan", parent: "Saturn", radius: 2574.7, distance: 1221870, period: 15.945, e: 0.029, fill: "#e6c878", span: 1221870, reach: 18},
+  {name: "Titania", parent: "Uranus", radius: 789, distance: 436000, period: 8.71, e: 0.001, fill: "#d8e8e8", span: 436000, reach: 14},
+  {name: "Triton", parent: "Neptune", radius: 1353, distance: 354800, period: 5.877, e: 0.000016, fill: "#c8d0e8", span: 354800, reach: 14},
+  {name: "Charon", parent: "Pluto", radius: 606, distance: 19600, period: 6.387, e: 0.0002, fill: "#d0c8bc", span: 19600, reach: 8}
+];
+function drawGlobe() {
+  const w = globe.width, h = globe.height;
+  const cx = w * 0.42, cy = h * 0.48;
+  const sunR = glassRadius(695700);
+  gctx.fillStyle = "#070b10";
+  gctx.fillRect(0, 0, w, h);
+  stars.forEach(function (s) {
+    gctx.fillStyle = "rgba(230,224,212," + s[2] + ")";
+    gctx.fillRect(s[0] * w, s[1] * h, 2, 2);
+  });
+  gctx.beginPath();
+  gctx.arc(cx, cy, sunR, 0, Math.PI * 2);
+  gctx.fillStyle = "#fff4c2";
+  gctx.fill();
+  gctx.fillStyle = "#1a140c";
+  gctx.font = "14px Georgia";
+  gctx.fillText("Solaris", cx - 24, cy + 4);
+  function orbitR(km) {
+    const au = km / 149600000;
+    const t = Math.log(au / 0.3) / Math.log(50 / 0.3);
+    const inner = sunR + 22;
+    const outer = Math.min(w, h) * 0.36;
+    return inner + Math.max(0, Math.min(1, t)) * (outer - inner);
+  }
+  function ring(ox, oy, a, e, stroke) {
+    gctx.beginPath();
+    for (let s = 0; s <= 96; s++) {
+      const p = onEllipse(s / 96 * Math.PI * 2, a, e);
+      const px = ox + p[0], py = oy - p[1];
+      if (s === 0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+    }
+    gctx.strokeStyle = stroke;
+    gctx.lineWidth = 1.2;
+    gctx.stroke();
+  }
+  gctx.beginPath();
+  gctx.arc(cx, cy, Math.min(w, h) * 0.47, 0, Math.PI * 2);
+  gctx.strokeStyle = "rgba(230,224,212,0.18)";
+  gctx.setLineDash([2, 6]);
+  gctx.lineWidth = 1;
+  gctx.stroke();
+  gctx.setLineDash([]);
+  gctx.fillStyle = "#e6d7c3";
+  gctx.font = "12px Georgia";
+  gctx.fillText("Oort", cx + 8, cy - Math.min(w, h) * 0.47 + 14);
+  const hosts = {};
+  PLANETS.forEach(function (b) {
+    const a = orbitR(b.distance);
+    ring(cx, cy, a, b.e, b.dwarf ? "rgba(200,184,164,0.35)" : "rgba(230,224,212,0.28)");
+    const p = onEllipse(rot * (16.689 / b.period), a, b.e);
+    const bx = cx + p[0], by = cy - p[1];
+    const rad = Math.max(3, glassRadius(b.radius));
+    if (b.rings) {
+      gctx.save();
+      gctx.translate(bx, by);
+      gctx.scale(1, 0.36);
+      gctx.beginPath();
+      gctx.arc(0, 0, rad * 1.7, 0, Math.PI * 2);
+      gctx.arc(0, 0, rad * 1.2, 0, Math.PI * 2, true);
+      gctx.fillStyle = "rgba(236,232,214,0.62)";
+      gctx.fill();
+      gctx.restore();
+    }
+    gctx.beginPath();
+    gctx.arc(bx, by, rad, 0, Math.PI * 2);
+    gctx.fillStyle = b.fill;
+    gctx.fill();
+    hosts[b.name] = {x: bx, y: by, r: rad};
+    const label = (b.dwarf ? "dwarf " : b.n + " ") + b.name;
+    gctx.fillStyle = b.name === "Jupiter" ? "#1a140c" : "#e6d7c3";
+    gctx.font = "12px Georgia";
+    gctx.fillText(label, bx + rad + 3, by - rad);
+  });
+  MOONS.forEach(function (m) {
+    const host = hosts[m.parent];
+    if (!host) return;
+    const a = host.r + 5 + (m.distance / m.span) * m.reach;
+    ring(host.x, host.y, a, m.e, "rgba(230,224,212,0.3)");
+    const p = onEllipse(rot * (16.689 / m.period), a, m.e);
+    const bx = host.x + p[0], by = host.y - p[1];
+    const rad = m.radius < 50 ? 1.6 : Math.max(3, glassRadius(m.radius));
+    if (m.name === "Callisto") {
+      const cax = Math.cos(EARTH_AXIS), sax = Math.sin(EARTH_AXIS);
+      const box = Math.ceil(rad);
+      for (let py = -box; py <= box; py++) {
+        for (let px = -box; px <= box; px++) {
+          if (px * px + py * py > rad * rad) continue;
+          const yUp = -py;
+          const z = Math.sqrt(Math.max(0, rad * rad - px * px - yUp * yUp));
+          const nx = px * cax - yUp * sax;
+          const ny = px * sax + yUp * cax;
+          const lon = Math.atan2(nx, z);
+          const lat = Math.asin(Math.max(-1, Math.min(1, -ny / rad)));
+          let u = RIB_U + rot - lon / Math.PI;
+          u = u - Math.floor(u);
+          const v = (lat + Math.PI / 2) / Math.PI;
+          const rgb = samplePlate(u, v);
+          const light = 0.45 + 0.55 * Math.max(0, z / rad);
+          gctx.fillStyle = "rgb(" + (rgb[0] * light | 0) + "," + (rgb[1] * light | 0) + "," + (rgb[2] * light | 0) + ")";
+          gctx.fillRect(bx + px, by + py, 1, 1);
+        }
+      }
+    } else {
+      gctx.beginPath();
+      gctx.arc(bx, by, rad, 0, Math.PI * 2);
+      gctx.fillStyle = m.fill;
+      gctx.fill();
+    }
+    if (m.radius >= 50) {
+      gctx.fillStyle = "#e6d7c3";
+      gctx.font = "11px Georgia";
+      gctx.fillText(m.name, bx + rad + 2, by - 1);
+    }
+  });
+  paintPlate();
+  drawStreet();
+  if (!guessHold) rot += 0.006;
+  requestAnimationFrame(drawGlobe);
+}
+const TOWNS = {
+  hub: {
+    line: "The Hub. Authored doors: bar, Shinobi tower, one intact shack. Zones 20.32 and 20.33. The order along this street is the list. It is not a measured street, and it is not a pin. The figures are catalog bodies. They are not a headcount.",
+    doors: [
+      {name: "Bar", h: 0.48, wall: "#6e5644", roof: "#3a2a24"},
+      {name: "Shinobi tower", h: 0.86, wall: "#4c4038", roof: "#241c18"},
+      {name: "Shack", h: 0.32, wall: "#8c6c48", roof: "#5a4632"}
+    ]
+  },
+  squin: {
+    line: "Squin. Authored doors: armour, two bars, general, police, travel gear, weapon shop. Zone 18.35. A narrow canyon. The order is the list, not a measured street. The figures are catalog bodies. They are not a headcount.",
+    doors: [
+      {name: "Armour", h: 0.52, wall: "#6a5844", roof: "#322820"},
+      {name: "Bar", h: 0.44, wall: "#7a5840", roof: "#3e2c22"},
+      {name: "Bar", h: 0.42, wall: "#6e4e3a", roof: "#34241c"},
+      {name: "General", h: 0.5, wall: "#5c5248", roof: "#2c2824"},
+      {name: "Police", h: 0.58, wall: "#5a4036", roof: "#261c18"},
+      {name: "Travel gear", h: 0.4, wall: "#6e5c46", roof: "#3a3024"},
+      {name: "Weapon shop", h: 0.5, wall: "#4a4038", roof: "#221e1a"}
+    ]
+  }
+};
+let townId = "hub";
+let CITIES = [];
+let presence = null;
+let FACTION_COLOR = {};
+function factionInk(name) { return FACTION_COLOR[name] || "#f2d48a"; }
+let zoneFocus = "Border Zone";
+const street = document.getElementById("town");
+const sctx = street.getContext("2d");
+function drawStreet() {
+  const town = TOWNS[townId];
+  const w = street.width, h = street.height;
+  const day = Math.max(0, Math.cos(rot));
+  const sky = sctx.createLinearGradient(0, 0, 0, h * 0.62);
+  if (day > 0.15) {
+    sky.addColorStop(0, day > 0.55 ? "#8ec4e4" : "#c47a4a");
+    sky.addColorStop(1, day > 0.55 ? "#e7d4b2" : "#6a4030");
+  } else {
+    sky.addColorStop(0, "#070b14");
+    sky.addColorStop(1, "#1c2838");
+  }
+  sctx.fillStyle = sky;
+  sctx.fillRect(0, 0, w, h);
+  if (day <= 0.15) {
+    stars.forEach(function (s) {
+      sctx.fillStyle = "rgba(230,224,212," + s[2] + ")";
+      sctx.fillRect((s[0] * w) % w, (s[1] * h * 0.5) % (h * 0.5), 2, 2);
+    });
+  }
+  const ground = h * 0.64;
+  sctx.fillStyle = day > 0.15 ? "#b08960" : "#2a241c";
+  sctx.fillRect(0, ground, w, h - ground);
+  sctx.fillStyle = day > 0.15 ? "#6e563c" : "#1a1612";
+  sctx.fillRect(w * 0.18, ground, w * 0.64, h - ground);
+  const slot = 46;
+  const span = Math.max(slot, CITIES.length * slot);
+  const scroll = (rot * 28) % span;
+  CITIES.forEach(function (city, i) {
+    let x = i * slot - scroll;
+    x = ((x % span) + span) % span;
+    if (x > w + 20) return;
+    const major = city.kind === "major";
+    const bh = major ? h * 0.30 : city.kind === "ruin" || city.kind === "camp" ? h * 0.12 : h * 0.20;
+    const bw = major ? 28 : 18;
+    const yb = ground + 6;
+    const marked = (townId === "hub" && city.name === "The Hub") || (townId === "squin" && city.name === "Squin") || (city.region && city.region.indexOf(zoneFocus) >= 0);
+    sctx.fillStyle = day > 0.15 ? "#6e5644" : "#2c241c";
+    sctx.fillRect(x, yb - bh, bw, bh);
+    sctx.fillStyle = factionInk(city.faction);
+    sctx.fillRect(x - 3, yb - bh - 7, bw + 6, 8);
+    if (day < 0.35 && major) {
+      sctx.fillStyle = "#f0c36a";
+      sctx.fillRect(x + 8, yb - bh * 0.55, 8, 12);
+    }
+    if (marked) {
+      sctx.strokeStyle = "#f2d48a";
+      sctx.lineWidth = 2;
+      sctx.strokeRect(x - 2, yb - bh - 8, bw + 4, bh + 10);
+    }
+    sctx.save();
+    sctx.translate(x + bw / 2, yb - bh - 12);
+    sctx.rotate(-0.5);
+    sctx.fillStyle = day > 0.15 ? "#1a140e" : "#f2d48a";
+    sctx.font = major ? "12px Georgia" : "10px Georgia";
+    sctx.textAlign = "left";
+    sctx.fillText(city.name, 0, 0);
+    sctx.restore();
+  });
+  sctx.textAlign = "left";
+  const crowd = [
+    {kind: "person", phase: 0.1, speed: 0.09, depth: 1},
+    {kind: "skeleton", phase: 0.35, speed: -0.07, depth: 0.82},
+    {kind: "beast", phase: 0.55, speed: 0.05, depth: 0.7},
+    {kind: "crab", phase: 0.2, speed: -0.04, depth: 1},
+    {kind: "person", phase: 0.72, speed: 0.11, depth: 0.76},
+    {kind: "beast", phase: 0.88, speed: -0.06, depth: 0.64},
+    {kind: "bird", phase: 0.4, speed: 0.13, depth: 0.55}
+  ];
+  crowd.forEach(function (body) {
+    let t = (body.phase + rot * body.speed) % 1;
+    if (t < 0) t += 1;
+    const x = w * (0.08 + t * 0.84);
+    const y = ground - (1 - body.depth) * 18;
+    const step = Math.sin(rot * 9 + body.phase * 12);
+    sctx.save();
+    sctx.translate(x, y);
+    sctx.scale(body.depth * 1.7, body.depth * 1.7);
+    const ink = day > 0.15 ? "#1c1814" : "#e6d7c3";
+    if (body.kind === "beast") {
+      sctx.fillStyle = "#3a2e24";
+      sctx.fillRect(-16, -12, 32, 10);
+      sctx.fillRect(-12, -2, 4, 8 + step * 2);
+      sctx.fillRect(8, -2, 4, 8 - step * 2);
+      sctx.beginPath();
+      sctx.arc(14, -10, 5, 0, Math.PI * 2);
+      sctx.fill();
+    } else if (body.kind === "crab") {
+      sctx.fillStyle = "#8a3030";
+      sctx.beginPath();
+      sctx.ellipse(0, -6, 14, 8, 0, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillRect(-16, -4, 6, 3);
+      sctx.fillRect(10, -4, 6, 3);
+    } else if (body.kind === "bird") {
+      sctx.fillStyle = ink;
+      sctx.beginPath();
+      sctx.moveTo(-10, 0);
+      sctx.lineTo(0, -8 - Math.abs(step) * 4);
+      sctx.lineTo(10, 0);
+      sctx.fill();
+    } else {
+      sctx.fillStyle = body.kind === "skeleton" ? "#d9d0c0" : ink;
+      sctx.fillRect(-5, -22, 10, 16);
+      sctx.fillRect(-5 + step * 3, -6, 3, 10);
+      sctx.fillRect(2 - step * 3, -6, 3, 10);
+      sctx.beginPath();
+      sctx.arc(0, -27, 5, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.restore();
+  });
+  const zone = presence ? presence.zones.find(function (z) { return z.name === zoneFocus; }) : null;
+  const holds = zone ? zone.holdings : [];
+  holds.forEach(function (hold, i) {
+    const x = w * ((i + 1) / (holds.length + 1));
+    const y = h * 0.9;
+    const step = Math.sin(rot * 7 + i);
+    sctx.fillStyle = day > 0.15 ? "#1c1814" : "#e6d7c3";
+    sctx.fillRect(x - 16, y - 36, 8, 18);
+    sctx.fillRect(x + 6, y - 32, 8, 16);
+    sctx.beginPath();
+    sctx.arc(x - 12, y - 42, 4, 0, Math.PI * 2);
+    sctx.arc(x + 10, y - 38 + step, 4, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.textAlign = "center";
+    sctx.font = "15px Georgia";
+    sctx.lineWidth = 3;
+    sctx.strokeStyle = "#0c1218";
+    sctx.strokeText(hold.name, x, y - 52);
+    sctx.fillStyle = "#f2d48a";
+    sctx.fillText(hold.name, x, y - 52);
+    sctx.font = "12px Georgia";
+    sctx.fillStyle = "#e6d7c3";
+    sctx.fillText(hold.faction || "faction not named", x, y - 6);
+  });
+  sctx.textAlign = "left";
+  const focusLine = zone ? " " + zone.name + " is marked where a region line names it: " + holds.map(function (hold) { return hold.name; }).join(", ") + "." : "";
+  document.getElementById("town-line").textContent = CITIES.length + " cities from the index stand in the row. A major is taller. The roof is the faction. The row walks. It is the list, not a surveyed street." + focusLine;
+}
+requestAnimationFrame(drawGlobe);
+
+function show(id) {
+  focus = id;
+  document.getElementById("card").textContent = TEXTS[id];
+  document.querySelectorAll("aside button").forEach(function (b) {
+    b.classList.toggle("on", b.id === "b-" + id);
+  });
+  paintPlate();
+}
+document.getElementById("clock").addEventListener("input", paintPlate);
+document.getElementById("b-inward").addEventListener("click", function () { guessHold = false; show("inward"); });
+document.getElementById("b-venge").addEventListener("click", function () { show("venge"); });
+document.getElementById("b-lock").addEventListener("click", function () { guessHold = false; show("lock"); });
+document.getElementById("b-fog").addEventListener("click", function () { show("fog"); });
+document.getElementById("b-guess").addEventListener("click", function () { guessHold = true; show("guess"); });
+document.getElementById("b-hub").addEventListener("click", function () { show("hub"); });
+document.getElementById("b-squin").addEventListener("click", function () { show("squin"); });
+function pickTown(id) {
+  townId = id;
+  document.getElementById("town-hub").classList.toggle("on", id === "hub");
+  document.getElementById("town-squin").classList.toggle("on", id === "squin");
+}
+document.getElementById("town-hub").addEventListener("click", function () { pickTown("hub"); });
+document.getElementById("town-squin").addEventListener("click", function () { pickTown("squin"); });
+pickTown("hub");
+document.getElementById("b-order").addEventListener("click", function () {
+  const line = document.createElement("div");
+  const name = ({ inward: "the next arch, and the cells it paints", lock: "the sky watch", venge: "the Venge, day then night", fog: "the Fog Islands, then the sea", guess: "the guess only, the body stays" })[focus] || "a written town, still not a pin";
+  line.textContent = "The restored company ordered toward " + name + ". The body has not moved.";
+  document.getElementById("orders").prepend(line);
+});
+show("inward");
+(function () {
+  const route = document.getElementById("route");
+  if (!route) return;
+  const c = route.getContext("2d");
+  const w = route.width, h = route.height;
+  const marks = [[6, 36, "water"], [14, 0, "leviathan"], [30, 0, "darkfinger"], [36, 0, "desert"], [44, 7, "east"], [60, 3, "corner"], [63, 25, "forbidden"], [40, 60, "sonorous"], [30, 58, "hook"], [6, 56, "return"], [7, 28, "close"]];
+  const X = 64, Y = 62;
+  function px(x, y) { return [16 + (x / X) * (w - 32), 16 + (y / Y) * (h - 36)]; }
+  c.strokeStyle = "#f2d48a";
+  c.lineWidth = 2;
+  c.beginPath();
+  marks.forEach(function (m, i) {
+    const p = px(m[0], m[1]);
+    if (i === 0) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]);
+  });
+  c.stroke();
+  c.fillStyle = "#fff4c2";
+  c.font = "13px Georgia";
+  marks.forEach(function (m) {
+    const p = px(m[0], m[1]);
+    c.beginPath();
+    c.arc(p[0], p[1], 4, 0, Math.PI * 2);
+    c.fill();
+    c.fillText(m[2], p[0] + 6, p[1] - 6);
+  });
+  const sun = px(36, 0);
+  c.beginPath();
+  c.arc(sun[0], sun[1] + 10, 8, Math.PI, Math.PI * 2);
+  c.strokeStyle = "#fff4c2";
+  c.stroke();
+})();
+const indexList = document.getElementById("index-list");
+const indexCount = document.getElementById("index-count");
+const indexQ = document.getElementById("index-q");
+let indexRows = [];
+function paintIndex() {
+  const q = indexQ.value.trim().toLowerCase();
+  const shown = indexRows.filter(function (row) { return !q || row.text.toLowerCase().indexOf(q) >= 0; });
+  indexList.textContent = "";
+  shown.forEach(function (row) {
+    const div = document.createElement("div");
+    div.textContent = row.text;
+    indexList.appendChild(div);
+  });
+  indexCount.textContent = shown.length + " shown of " + indexRows.length + ".";
+}
+indexQ.addEventListener("input", paintIndex);
+fetch("ratio.json").then(function (r) { return r.json(); }).then(function (data) {
+  const mixes = data.rows.filter(function (row) { return row.kind === "mix" && row.pixels; });
+  document.getElementById("ratio-law").textContent = data.law + " " + mixes.length + " colours carry a ratio. The rest of the land colours are the paper, because the page left the soil blank or one colour covers zones that do not share a figure.";
+});
+fetch("cities.json").then(function (r) { return r.json(); }).then(function (data) {
+  CITIES = data.cities || [];
+});
+fetch("cad-overlay.json").then(function (r) { return r.json(); }).then(function (data) {
+  const cities = data.layers.cities.features.length;
+  const opened = data.layers.circuit.opened;
+  document.getElementById("cad-overlay").textContent = data.law + " " + cities + " city labels sit on the cities layer. The sky layer is the solar order, and the plate is " + data.choice + ". Saturn's rings are " + data.rings + ". " + opened + " cells are opened. footPrint is the real CAD. This file is the game plate returned there.";
+});
+fetch("contest.json").then(function (r) { return r.json(); }).then(function (data) {
+  document.getElementById("contest-law").textContent = data.law;
+  const list = document.getElementById("contest-list");
+  data.rows.forEach(function (row) {
+    const div = document.createElement("div");
+    div.textContent = row.name + ". Desk: " + row.desk + " HUD: " + row.hud + " Contest: " + row.contest;
+    list.appendChild(div);
+  });
+});
+fetch("factions.json").then(function (r) { return r.json(); }).then(function (data) {
+  data.factions.forEach(function (row) { FACTION_COLOR[row.name] = row.color; });
+  document.getElementById("faction-law").textContent = data.law + " " + data.relation + " " + data.untied.length + " towns on the index name no faction.";
+  const list = document.getElementById("faction-list");
+  data.factions.forEach(function (row) {
+    const div = document.createElement("div");
+    div.textContent = row.rank + ". " + row.name + (row.also ? ". " + row.also : "") + (row.hq ? ". Named place " + row.hq : "") + ". " + row.towns.length + " towns. " + row.towns.join(", ");
+    list.appendChild(div);
+  });
+});
+fetch("presence.json").then(function (r) { return r.json(); }).then(function (data) {
+  presence = data;
+  const box = document.getElementById("zone-picks");
+  data.zones.filter(function (z) { return z.met; }).forEach(function (z) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.textContent = z.name + " · " + z.count;
+    b.addEventListener("click", function () { pickZone(z.name); });
+    box.appendChild(b);
+  });
+  pickZone("Border Zone");
+  buildPins();
+  const partial = data.zones.filter(function (z) { return z.count > 0 && !z.met; }).length;
+  document.getElementById("presence-law").textContent = "Three city or faction holdings is the rule for a named zone. " + data.meet + " meet it. " + partial + " have one or two. " + data.empty + " have none. A holding is a city whose region line names the zone. No city was added to fill a gap. " + data.untied.length + " cities name a faction and do not name a zone.";
+  const list = document.getElementById("presence-list");
+  data.zones.filter(function (z) { return z.count > 0; }).forEach(function (z) {
+    const div = document.createElement("div");
+    const names = z.holdings.map(function (hold) { return hold.name + (hold.faction ? ", " + hold.faction : ""); }).join(" · ");
+    div.textContent = (z.met ? "Met. " : "Short. ") + z.name + " · " + z.count + ". " + names;
+    list.appendChild(div);
+  });
+});
+function pickZone(name) {
+  zoneFocus = name;
+  document.querySelectorAll("#zone-picks button").forEach(function (b) {
+    b.classList.toggle("on", b.textContent.indexOf(name + " ·") === 0);
+  });
+}
+fetch("zones.json").then(function (r) { return r.json(); }).then(function (zones) {
+  return fetch("cities.json").then(function (r) { return r.json(); }).then(function (cities) {
+    zones.surface.forEach(function (z) {
+      indexRows.push({ text: "Surface. " + z.name + " " + z.rgb.join(",") + (z.region ? " — " + z.region : "") + (z.squares ? ". Squares " + z.squares : "") });
+    });
+    zones.spawn_areas.forEach(function (z) {
+      indexRows.push({ text: "Zone. " + z.name + " " + z.rgb.join(",") + (z.in_use === false ? ". The table says this row does not seem to be in use" : "") });
+    });
+    cities.cities.forEach(function (c) {
+      indexRows.push({ text: "City. " + c.name + (c.faction ? ", " + c.faction : "") + (c.region ? ", " + c.region : "") });
+    });
+    cities.sites.forEach(function (c) {
+      indexRows.push({ text: "Site. " + c.name });
+    });
+    paintIndex();
+    surfaceZones = zones.surface;
+    buildPins();
+  });
+});
+const beastList = document.getElementById("beast-list");
+const beastCount = document.getElementById("beast-count");
+const beastQ = document.getElementById("beast-q");
+let beastRows = [];
+function paintBeasts() {
+  const q = beastQ.value.trim().toLowerCase();
+  const shown = beastRows.filter(function (row) { return !q || row.text.toLowerCase().indexOf(q) >= 0; });
+  beastList.textContent = "";
+  shown.forEach(function (row) {
+    const div = document.createElement("div");
+    div.textContent = row.text;
+    beastList.appendChild(div);
+  });
+  beastCount.textContent = shown.length + " shown of " + beastRows.length + ".";
+}
+beastQ.addEventListener("input", paintBeasts);
+fetch("models.json").then(function (r) { return r.json(); }).then(function (models) {
+  const oldWorld = ["SpaceJunk01", "JunkSat01", "Ancient Remnant01", "Ancient RIG platform01", "Ashland_Skylink"];
+  models.humanoids.types.forEach(function (name) {
+    beastRows.push({ text: "Glossary. Humanoid type. " + name });
+  });
+  models.humanoids.bodies.forEach(function (name) {
+    beastRows.push({ text: "Glossary. Body. " + name });
+  });
+  models.fauna.meshes.forEach(function (name) {
+    beastRows.push({ text: "Bestiary. " + name });
+  });
+  models.plants.trees.forEach(function (name) {
+    beastRows.push({ text: "Glossary. Tree. " + name });
+  });
+  models.plants.grass_and_scrub.forEach(function (name) {
+    beastRows.push({ text: "Glossary. Scrub. " + name });
+  });
+  models.plants.unused_left_on_disk.forEach(function (name) {
+    beastRows.push({ text: "Glossary. Unused plant. " + name });
+  });
+  models.ancient_debris.named.forEach(function (name) {
+    const kind = oldWorld.indexOf(name) >= 0 ? "Old world" : "Ruin scatter";
+    beastRows.push({ text: "Glossary. " + kind + ". " + name });
+  });
+  paintBeasts();
+});
+const weatherList = document.getElementById("weather-list");
+const weatherCount = document.getElementById("weather-count");
+const weatherQ = document.getElementById("weather-q");
+let weatherRows = [];
+function paintWeather() {
+  const q = weatherQ.value.trim().toLowerCase();
+  const shown = weatherRows.filter(function (row) { return !q || row.text.toLowerCase().indexOf(q) >= 0; });
+  weatherList.textContent = "";
+  shown.forEach(function (row) {
+    const div = document.createElement("div");
+    div.textContent = row.text;
+    weatherList.appendChild(div);
+  });
+  weatherCount.textContent = shown.length + " shown of " + weatherRows.length + ".";
+}
+weatherQ.addEventListener("input", paintWeather);
+fetch("weather.json").then(function (r) { return r.json(); }).then(function (weather) {
+  weather.seen.forEach(function (s) {
+    weatherRows.push({ text: "Seen. " + s.where + ". " + s.what + " " + s.page });
+  });
+  weatherRows.push({ text: "Conflict. " + weather.conflict });
+  weather.effects.forEach(function (effect) {
+    effect.zones.forEach(function (zone) {
+      weatherRows.push({ text: "Effect. " + effect.name + ". " + zone + ". " + effect.does });
+    });
+  });
+  weather.sky.forEach(function (name) {
+    weatherRows.push({ text: "Sky. " + name });
+  });
+  Object.keys(weather.on_disk).forEach(function (kind) {
+    weather.on_disk[kind].forEach(function (name) {
+      weatherRows.push({ text: "On disk. " + kind + ". " + name });
+    });
+  });
+  paintWeather();
+});
+</script>
+</body>
+</html>

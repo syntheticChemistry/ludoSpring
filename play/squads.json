@@ -1,0 +1,38 @@
+{
+  "when": "2026-11-30",
+  "law": "A squad is a footPrint entity. Earth bias stores longitude and latitude. Kenshi bias stores a zone or a region name. A missing coordinate stays a label. It does not borrow the other bias.",
+  "repo": "protoKarya/footPrint, already local. Leaflet plate, entities with a label, a geometry, and notes. The house project stays in that repo. It is not copied here.",
+  "hud": "The WAN globe is the same object with the Earth bias. Bringing it local is this file and the desk, not a download of the live site and not a pin of Kenshi on the house map.",
+  "squads": [
+    {
+      "id": "return-to-shun",
+      "kind": "annotation",
+      "bias": "kenshi",
+      "label": "Restored company",
+      "where": "returnToShun, 24 April. The reload the player is about to make. Rane is in Nameless_2. Hashish is in Nameless_6.",
+      "holds": ["Skins", "Stork", "Binn", "Headshot", "Stubs", "Kang", "Ruka", "Oron", "Voth", "Hashish", "Rane", "Zagan", "Senshi"],
+      "task": "Next watch. Explore the continent in arches and paint every cell this company enters. Then the Venge by day and by night, the one rock, and the Fog Islands.",
+      "geometry": null
+    },
+    {
+      "id": "spider-plains-cliff",
+      "kind": "annotation",
+      "bias": "kenshi",
+      "label": "Cliff watch",
+      "where": "Spider Plains. Reported dead on the later sitting. That report is not this board.",
+      "holds": ["Skins", "Stork", "Binn", "Headshot", "Stubs", "Kang", "Ruka", "Oron", "Voth"],
+      "task": "Closed by the reload. Do not send a second squad.",
+      "geometry": null
+    },
+    {
+      "id": "shem-edge",
+      "kind": "annotation",
+      "bias": "kenshi",
+      "label": "Zagan, the scout",
+      "where": "Circuit reported done. zagan@return holds 264 zones.",
+      "holds": ["Zagan", "Senshi"],
+      "task": "Closed. The coast is written. He is also a name in the restored company.",
+      "geometry": null
+    }
+  ]
+}
