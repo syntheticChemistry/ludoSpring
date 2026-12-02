@@ -77,7 +77,7 @@
   "expansion_vision": {
     "phase_1_nucleus": "All within 5ft. Learn the body.",
     "phase_2_room": "Spread across room. Vive lighthouses define spatial bounds. Webcams triangulate.",
-    "phase_3_house1": "Fill House 1 (House 1 (Brain Side)). Every room has a sensor. WiFi RSSI = position.",
+    "phase_3_house1": "Fill House 1 (Brain Side). Every room has a sensor. WiFi RSSI = position.",
     "phase_4_bridge": "10G fiber across property line. House 2 becomes extension.",
     "phase_5_house2": "frameGate + swiftGate (when awake) + Pixel rover. South Pole ALIVE.",
     "phase_6_membrane": "Both houses = one organism. The property IS the cell membrane. Devices = organelles."
