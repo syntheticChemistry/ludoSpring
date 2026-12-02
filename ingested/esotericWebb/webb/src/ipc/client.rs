@@ -1,0 +1,401 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Synchronous JSON-RPC 2.0 client over Unix domain sockets or TCP.
+//!
+//! Pure Rust, zero async runtime required. Supports both UDS
+//! (`std::os::unix::net`) and TCP (`std::net`) transports with
+//! line-delimited JSON-RPC 2.0.
+//!
+//! Transport priority configurable via `ESOTERICWEBB_TRANSPORT_PRIORITY`
+//! environment variable (`tcp` default for platform portability, `uds`
+//! for biomeOS-first deployments).
+//!
+//! Same wire protocol as all ecoPrimals primals — this is Webb's own
+//! implementation with no Cargo dependency on any spring or primal crate.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpStream;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use super::envelope::{IpcError, JsonRpcRequest, JsonRpcResponse, classify_io_error};
+
+/// Default timeout for socket operations.
+///
+/// Overridable via `ESOTERICWEBB_IPC_TIMEOUT_SECS` environment variable.
+fn default_timeout() -> Duration {
+    let secs = std::env::var(crate::env_keys::ESOTERICWEBB_IPC_TIMEOUT_SECS)
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(5);
+    Duration::from_secs(secs)
+}
+
+/// Monotonically increasing request ID.
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Transport layer — UDS, TCP (NDJSON), or HTTP POST (JSON-RPC over HTTP/1.1).
+enum Transport {
+    Uds(BufReader<UnixStream>),
+    Tcp(BufReader<TcpStream>),
+    Http { addr: String, path: String },
+}
+
+impl std::fmt::Debug for Transport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Uds(_) => f.write_str("Transport::Uds"),
+            Self::Tcp(_) => f.write_str("Transport::Tcp"),
+            Self::Http { addr, path } => write!(f, "Transport::Http({addr}{path})"),
+        }
+    }
+}
+
+impl Transport {
+    fn read_line(&mut self, buf: &mut String) -> std::io::Result<usize> {
+        match self {
+            Self::Uds(r) => r.read_line(buf),
+            Self::Tcp(r) => r.read_line(buf),
+            Self::Http { .. } => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "HTTP transport uses call_http, not read_line",
+            )),
+        }
+    }
+
+    fn write_all(&mut self, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Self::Uds(r) => r.get_mut().write_all(data),
+            Self::Tcp(r) => r.get_mut().write_all(data),
+            Self::Http { .. } => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "HTTP transport uses call_http, not write_all",
+            )),
+        }
+    }
+
+    /// Whether this transport is a TCP socket.
+    #[cfg(test)]
+    const fn is_tcp(&self) -> bool {
+        matches!(self, Self::Tcp(_))
+    }
+
+    /// Whether this transport speaks HTTP.
+    const fn is_http(&self) -> bool {
+        matches!(self, Self::Http { .. })
+    }
+}
+
+/// A synchronous JSON-RPC 2.0 client connected to a primal via UDS or TCP.
+#[derive(Debug)]
+pub struct PrimalClient {
+    transport: Transport,
+    primal: String,
+}
+
+impl PrimalClient {
+    /// Connect to a primal via a Unix domain socket.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::ConnectionRefused`] if the socket is unreachable.
+    pub fn connect(socket: &Path, primal: &str) -> Result<Self, IpcError> {
+        let stream = UnixStream::connect(socket).map_err(|e| classify_io_error(&e))?;
+        let timeout = default_timeout();
+        stream
+            .set_read_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        stream
+            .set_write_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        Ok(Self {
+            transport: Transport::Uds(BufReader::new(stream)),
+            primal: primal.to_owned(),
+        })
+    }
+
+    /// Connect to a primal via UDS with BTSP (riboCipher) transport signal.
+    ///
+    /// Sends the 2-byte prefix `[0xEC, 0x01]` immediately after connecting,
+    /// signaling "JSON-RPC 2.0 NDJSON" protocol. Required by primals like
+    /// sweetGrass that enforce `RIBOCIPHER_TRANSPORT_SIGNAL_STANDARD`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::ConnectionRefused`] if the socket is unreachable.
+    pub fn connect_btsp(socket: &Path, primal: &str) -> Result<Self, IpcError> {
+        let mut stream = UnixStream::connect(socket).map_err(|e| classify_io_error(&e))?;
+        let timeout = default_timeout();
+        stream
+            .set_read_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        stream
+            .set_write_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        stream
+            .write_all(&[0xEC, 0x01])
+            .map_err(|e| classify_io_error(&e))?;
+        Ok(Self {
+            transport: Transport::Uds(BufReader::new(stream)),
+            primal: primal.to_owned(),
+        })
+    }
+
+    /// Connect to a primal via TCP (host:port).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::ConnectionRefused`] if the address is unreachable.
+    pub fn connect_tcp(addr: &str, primal: &str) -> Result<Self, IpcError> {
+        let stream = TcpStream::connect(addr).map_err(|e| classify_io_error(&e))?;
+        let timeout = default_timeout();
+        stream
+            .set_read_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        stream
+            .set_write_timeout(Some(timeout))
+            .map_err(|e| classify_io_error(&e))?;
+        Ok(Self {
+            transport: Transport::Tcp(BufReader::new(stream)),
+            primal: primal.to_owned(),
+        })
+    }
+
+    /// Connect to a primal via HTTP POST (JSON-RPC over HTTP/1.1).
+    ///
+    /// Used for primals like songBird that expose `/jsonrpc` endpoints
+    /// rather than raw NDJSON TCP streams.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::ConnectionRefused`] if the address is unreachable.
+    pub fn connect_http(addr: &str, path: &str, primal: &str) -> Result<Self, IpcError> {
+        let test_stream = TcpStream::connect(addr).map_err(|e| classify_io_error(&e))?;
+        drop(test_stream);
+        Ok(Self {
+            transport: Transport::Http {
+                addr: addr.to_owned(),
+                path: path.to_owned(),
+            },
+            primal: primal.to_owned(),
+        })
+    }
+
+    /// Connect using a transport address string.
+    ///
+    /// Supports:
+    /// - `unix:/path/to/socket.sock` — Unix domain socket
+    /// - `tcp:127.0.0.1:9100` — TCP socket
+    /// - `/path/to/socket.sock` — implicit Unix socket (path starts with `/`)
+    /// - `127.0.0.1:9100` — implicit TCP (anything else)
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError`] if the address cannot be parsed or connection fails.
+    #[expect(
+        clippy::option_if_let_else,
+        reason = "if-let chain is clearer than nested map_or_else for transport dispatch"
+    )]
+    pub fn connect_transport(address: &str, primal: &str) -> Result<Self, IpcError> {
+        if let Some(path) = address.strip_prefix("unix:") {
+            Self::connect(Path::new(path), primal)
+        } else if let Some(addr) = address.strip_prefix("tcp:") {
+            Self::connect_tcp(addr, primal)
+        } else if let Some(url) = address.strip_prefix("http://") {
+            let (addr, path) = url.split_once('/').unwrap_or((url, "jsonrpc"));
+            Self::connect_http(addr, &format!("/{path}"), primal)
+        } else if address.starts_with('/') {
+            Self::connect(Path::new(address), primal)
+        } else {
+            Self::connect_tcp(address, primal)
+        }
+    }
+
+    /// The primal this client is connected to.
+    #[must_use]
+    pub fn primal(&self) -> &str {
+        &self.primal
+    }
+
+    /// Send a JSON-RPC request and read the response.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError`] on serialization, I/O, or parse failure.
+    pub fn call(
+        &mut self,
+        method: &str,
+        params: serde_json::Value,
+    ) -> Result<JsonRpcResponse, IpcError> {
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        let request = JsonRpcRequest::with_id(method, Some(params), id);
+
+        if self.transport.is_http() {
+            return self.call_http(&request);
+        }
+
+        let mut line = serde_json::to_string(&request).map_err(|e| IpcError::Serialization {
+            detail: e.to_string(),
+        })?;
+        line.push('\n');
+
+        self.transport
+            .write_all(line.as_bytes())
+            .map_err(|e| classify_io_error(&e))?;
+
+        let mut response_line = String::new();
+        self.transport
+            .read_line(&mut response_line)
+            .map_err(|e| classify_io_error(&e))?;
+
+        if response_line.is_empty() {
+            return Err(IpcError::ProtocolError {
+                detail: "empty response from primal".to_owned(),
+            });
+        }
+
+        serde_json::from_str::<JsonRpcResponse>(&response_line).map_err(|e| {
+            IpcError::ProtocolError {
+                detail: e.to_string(),
+            }
+        })
+    }
+
+    /// HTTP POST transport for JSON-RPC (songBird `/jsonrpc` pattern).
+    ///
+    /// Opens a fresh TCP connection per call, sends HTTP/1.1 POST with
+    /// JSON body, reads the response. No external HTTP crate needed.
+    fn call_http(&self, request: &JsonRpcRequest) -> Result<JsonRpcResponse, IpcError> {
+        let Transport::Http { ref addr, ref path } = self.transport else {
+            return Err(IpcError::ProtocolError {
+                detail: "call_http on non-HTTP transport".to_owned(),
+            });
+        };
+        super::client_http::call(addr, path, request, default_timeout())
+    }
+
+    /// Send a `health.liveness` probe with fallback chain.
+    ///
+    /// Tries `health.liveness`, then `health.check`, then `health`,
+    /// then `{primal}.health`. Aligns with `SEMANTIC_METHOD_NAMING_STANDARD`
+    /// v2.2 fallback convention.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError`] only on transport-level failures.
+    pub fn health_liveness(&mut self) -> Result<bool, IpcError> {
+        let primal_health = format!("{}.health", self.primal);
+        let methods: &[&str] = &[
+            super::METHOD_HEALTH_LIVENESS,
+            super::METHOD_HEALTH_CHECK,
+            "health",
+            &primal_health,
+        ];
+        let empty_params = serde_json::json!({});
+        for method in methods {
+            match self.call(method, empty_params.clone()) {
+                Ok(resp) => {
+                    if resp.error.as_ref().is_some_and(|e| {
+                        e.code == super::envelope::ERROR_METHOD_NOT_FOUND
+                            || e.code == super::envelope::ERROR_INVALID_PARAMS
+                    }) {
+                        continue;
+                    }
+                    return Ok(resp.error.is_none());
+                }
+                Err(IpcError::MethodNotFound { .. }) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(false)
+    }
+
+    /// Request the primal's capability list.
+    ///
+    /// Tries `capabilities.list`, then `capability.list`, then `primal.capabilities`.
+    /// Unwraps the Wave 20 canonical envelope `{ capabilities, count, primal }`
+    /// and falls back to raw array responses from pre-Wave-20 primals.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError`] if all method names fail.
+    pub fn capabilities(&mut self) -> Result<serde_json::Value, IpcError> {
+        let methods = [
+            super::METHOD_CAPABILITIES_LIST,
+            "capability.list",
+            "primal.capabilities",
+        ];
+        let mut last_err = None;
+        for method in methods {
+            match self.call(method, serde_json::Value::Null) {
+                Ok(resp) => {
+                    if resp
+                        .error
+                        .as_ref()
+                        .is_some_and(|e| e.code == super::envelope::ERROR_METHOD_NOT_FOUND)
+                    {
+                        last_err = Some(IpcError::MethodNotFound {
+                            method: method.to_owned(),
+                        });
+                        continue;
+                    }
+                    if let Some(err) = resp.error {
+                        return Err(IpcError::from(err));
+                    }
+                    let raw = resp.result.unwrap_or(serde_json::Value::Null);
+                    return Ok(unwrap_capabilities_envelope(raw));
+                }
+                Err(IpcError::MethodNotFound { .. }) => {
+                    last_err = Some(IpcError::MethodNotFound {
+                        method: method.to_owned(),
+                    });
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Err(last_err.unwrap_or_else(|| IpcError::PrimalNotFound {
+            domain: "capabilities.list".to_owned(),
+        }))
+    }
+}
+
+/// Unwrap the Wave 20 canonical envelope `{ capabilities, count, primal }`.
+///
+/// If the response is the canonical shape, returns it as-is. If the response
+/// is a raw array (pre-Wave-20), wraps it in the canonical envelope. This
+/// ensures consumers always see a consistent shape.
+fn unwrap_capabilities_envelope(value: serde_json::Value) -> serde_json::Value {
+    if value
+        .get("capabilities")
+        .is_some_and(serde_json::Value::is_array)
+    {
+        if value.get("count").is_some() {
+            return value;
+        }
+        let count = value["capabilities"].as_array().map_or(0, Vec::len);
+        let primal = value
+            .get("primal")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        return serde_json::json!({
+            "capabilities": value["capabilities"],
+            "count": count,
+            "primal": primal,
+        });
+    }
+    if value.is_array() {
+        let count = value.as_array().map_or(0, Vec::len);
+        return serde_json::json!({
+            "capabilities": value,
+            "count": count,
+            "primal": serde_json::Value::Null,
+        });
+    }
+    value
+}
+
+#[cfg(test)]
+#[path = "client_tests.rs"]
+#[expect(clippy::unwrap_used, reason = "test code")]
+mod tests;

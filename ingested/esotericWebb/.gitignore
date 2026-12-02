@@ -1,0 +1,29 @@
+# Build artifacts
+target/
+.cargo-build/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS debris
+.DS_Store
+Thumbs.db
+
+# Rust
+**/*.rs.bk
+
+# Coverage output
+lcov.info
+coverage/
+tarpaulin-report.html
+
+# Logs from primal test runs
+audit.log
+
+# Environment overrides
+.env
+.env.local
